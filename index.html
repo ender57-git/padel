@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<!--
+  Marcador de Pádel para móviles
+  Creado con la ayuda de ChatGPT
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marcador Pádel</title>
+
+<style>
+:root {
+  --verde: #0a7c3e;
+  --verdeOscuro: #064d26;
+  --amarillo: #ffcc00;
+  --azul: #3498db;
+  --rojo: #c0392b;
+  --blanco: #ffffff;
+  --fondoA: #e8f5ee;
+  --fondoB: #fff3cc;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  background: var(--verde);
+  color: white;
+  text-align: center;
+  margin: 0;
+  padding: 15px;
+}
+
+/* ===== TITULO ESTILO BOTON ===== */
+.header {
+  background: var(--blanco);
+  color: var(--verde);
+  font-size: 26px;
+  font-weight: bold;
+  padding: 14px;
+  margin: 5px auto 22px auto;
+  max-width: 360px;
+  border-radius: 14px;
+}
+
+/* ===== TABLA JUGADORES ===== */
+table.players {
+  margin: 0 auto 18px auto;
+  width: 100%;
+  max-width: 360px;
+  border-collapse: collapse;
+  border-radius: 10px;
+  overflow: hidden;
+  outline: 3px solid var(--verdeOscuro);
+  outline-offset: -3px;
+}
+
+.players th {
+  padding: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  background: var(--verde);
+  color: white;
+  border: 2px solid var(--verdeOscuro);
+}
+
+.players td {
+  border: 2px solid var(--verdeOscuro);
+  padding: 8px;
+}
+
+.players td.a { background: var(--fondoA); }
+.players td.b { background: var(--fondoB); }
+
+.players input {
+  width: 100%;
+  padding: 8px;
+  font-size: 18px;
+  text-align: center;
+  border: none;
+  background: transparent;
+}
+
+/* ===== TABLA MARCADOR ===== */
+table.scoreboard {
+  margin: 0 auto 20px auto;
+  width: 100%;
+  max-width: 360px;
+  border-collapse: collapse;
+  border-radius: 12px;
+  overflow: hidden;
+  outline: 3px solid var(--verdeOscuro);
+  outline-offset: -3px;
+}
+
+.scoreboard th {
+  padding: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  background: var(--verde);
+  color: white;
+  border: 2px solid var(--verdeOscuro);
+}
+
+.scoreboard td {
+  padding: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--verde);
+  border: 2px solid var(--verdeOscuro);
+}
+
+.scoreboard tr.a { background: var(--fondoA); }
+.scoreboard tr.b { background: var(--fondoB); }
+
+.scoreboard .label {
+  text-align: left;
+  padding-left: 14px;
+}
+
+/* ===== BOTONES ===== */
+button {
+  font-size: 22px;
+  padding: 18px;
+  margin: 6px 0;
+  width: 100%;
+  max-width: 360px;
+  border: none;
+  border-radius: 12px;
+}
+
+.a { background: var(--blanco); color: var(--verde); }
+.b { background: var(--amarillo); color: black; }
+.undo { background: var(--azul); color: white; }
+.reset { background: var(--rojo); color: white; }
+</style>
+</head>
+
+<body>
+
+<div class="header">🎾 Marcador Pádel</div>
+
+<table class="players">
+<tr>
+  <th>Pareja A</th>
+  <th>Pareja B</th>
+</tr>
+<tr>
+  <td class="a"><input id="a1" placeholder="Jugador A1"></td>
+  <td class="b"><input id="b1" placeholder="Jugador B1"></td>
+</tr>
+<tr>
+  <td class="a"><input id="a2" placeholder="Jugador A2"></td>
+  <td class="b"><input id="b2" placeholder="Jugador B2"></td>
+</tr>
+</table>
+
+<table class="scoreboard">
+<tr>
+  <th></th>
+  <th>Sets</th>
+  <th>Juegos</th>
+</tr>
+<tr class="a">
+  <td class="label">Pareja A</td>
+  <td id="setsA">0</td>
+  <td id="gamesA">0</td>
+</tr>
+<tr class="b">
+  <td class="label">Pareja B</td>
+  <td id="setsB">0</td>
+  <td id="gamesB">0</td>
+</tr>
+</table>
+
+<button class="a" onclick="addGame('A')">+1 Juego Pareja A</button>
+<button class="b" onclick="addGame('B')">+1 Juego Pareja B</button>
+<button class="undo" onclick="undo()">↩️ Deshacer</button>
+<button class="reset" onclick="newMatch()">🆕 Nuevo partido</button>
+
+<script>
+let gamesA = 0, gamesB = 0;
+let setsA = 0, setsB = 0;
+let history = [];
+
+const gamesAEl = document.getElementById("gamesA");
+const gamesBEl = document.getElementById("gamesB");
+const setsAEl = document.getElementById("setsA");
+const setsBEl = document.getElementById("setsB");
+
+const a1 = document.getElementById("a1");
+const a2 = document.getElementById("a2");
+const b1 = document.getElementById("b1");
+const b2 = document.getElementById("b2");
+
+[a1, a2, b1, b2].forEach(i => i.addEventListener("input", save));
+
+function addGame(team) {
+  saveHistory();
+  if(team==='A') gamesA++; else gamesB++;
+  checkSet();
+  save();
+  update();
+}
+
+function checkSet() {
+  if(gamesA>=6 && gamesA-gamesB>=2){ setsA++; gamesA=gamesB=0; }
+  if(gamesB>=6 && gamesB-gamesA>=2){ setsB++; gamesA=gamesB=0; }
+}
+
+function undo() {
+  if(!history.length) return;
+  const last = history.pop();
+  gamesA=last.gamesA; gamesB=last.gamesB;
+  setsA=last.setsA; setsB=last.setsB;
+  save(); update();
+}
+
+function newMatch() {
+  gamesA=gamesB=setsA=setsB=0; history=[];
+  a1.value=a2.value=b1.value=b2.value="";
+  save(); update();
+}
+
+function saveHistory(){
+  history.push({gamesA, gamesB, setsA, setsB});
+}
+
+function update(){
+  gamesAEl.textContent = gamesA;
+  gamesBEl.textContent = gamesB;
+  setsAEl.textContent = setsA;
+  setsBEl.textContent = setsB;
+}
+
+function save(){
+  localStorage.setItem("padelData", JSON.stringify({
+    gamesA,gamesB,setsA,setsB,history,
+    players:{a1:a1.value,a2:a2.value,b1:b1.value,b2:b2.value}
+  }));
+}
+
+function load(){
+  const data=JSON.parse(localStorage.getItem("padelData"));
+  if(!data) return;
+  gamesA=data.gamesA; gamesB=data.gamesB; setsA=data.setsA; setsB=data.setsB;
+  history=data.history||[];
+  a1.value=data.players?.a1||"";
+  a2.value=data.players?.a2||"";
+  b1.value=data.players?.b1||"";
+  b2.value=data.players?.b2||"";
+}
+
+load();
+update();
+</script>
+
+</body>
+</html>
